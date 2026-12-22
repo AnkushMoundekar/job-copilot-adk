@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Search & HITL Application Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+    };
+  </script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
+  <!-- Header -->
+  <header class="border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">Job Search &amp; HITL Application Assistant</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Google ADK Matcher &bull; Tailored Resume Studio &bull; Playwright Pre-filler</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="openProfileBtn" class="px-3 py-1.5 text-sm font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          Master Profile
+        </button>
+        <button id="refreshBtn" class="px-3 py-1.5 text-sm font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          Refresh
+        </button>
+        <button id="themeToggleBtn" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90 transition">
+          Light Mode
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Toast / Notification Banner -->
+    <div id="globalBanner" class="hidden rounded-xl border px-4 py-3 text-sm font-medium"></div>
+
+    <!-- Top KPI Bar -->
+    <section aria-label="Pipeline Statistics" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <button data-kpi-status="DISCOVERED" class="kpi-card text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-indigo-500 transition">
+        <div class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">Discovered</div>
+        <div id="stat-DISCOVERED" class="mt-1 text-2xl font-bold">0</div>
+      </button>
+      <button data-kpi-status="TAILORED" class="kpi-card text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-emerald-500 transition">
+        <div class="text-xs uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Tailored (Ready)</div>
+        <div id="stat-TAILORED" class="mt-1 text-2xl font-bold">0</div>
+      </button>
+      <button data-kpi-status="PREFILLED_PENDING_REVIEW" class="kpi-card text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-amber-500 transition">
+        <div class="text-xs uppercase tracking-wider text-amber-600 dark:text-amber-400">Pending Review</div>
+        <div id="stat-PREFILLED_PENDING_REVIEW" class="mt-1 text-2xl font-bold">0</div>
+      </button>
+      <button data-kpi-status="APPLIED" class="kpi-card text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-sky-500 transition">
+        <div class="text-xs uppercase tracking-wider text-sky-600 dark:text-sky-400">Applied</div>
+        <div id="stat-APPLIED" class="mt-1 text-2xl font-bold">0</div>
+      </button>
+      <button data-kpi-status="REJECTED" class="kpi-card text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-rose-500 transition">
+        <div class="text-xs uppercase tracking-wider text-rose-600 dark:text-rose-400">Rejected</div>
+        <div id="stat-REJECTED" class="mt-1 text-2xl font-bold">0</div>
+      </button>
+      <button data-kpi-status="SKIPPED" class="kpi-card text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-slate-500 transition">
+        <div class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">Skipped</div>
+        <div id="stat-SKIPPED" class="mt-1 text-2xl font-bold">0</div>
+      </button>
+    </section>
+
+    <!-- Control Panel (2 Cards) -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Discover Jobs Card -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-semibold">Discover Jobs</h2>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Greenhouse &bull; Lever &bull; Ashby &bull; Workday &bull; Naukri &bull; LinkedIn</span>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label for="boardsInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Greenhouse Board Tokens (comma-separated)</label>
+            <input id="boardsInput" type="text" value="capco, postman, browserstack, razorpay, stripe, databricks" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="leverInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Lever Slugs (comma-separated)</label>
+              <input id="leverInput" type="text" placeholder="e.g. netflix, spotify" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="ashbyInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Ashby Boards (comma-separated)</label>
+              <input id="ashbyInput" type="text" placeholder="e.g. openai, linear, perflexity" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <div>
+            <label for="workdayInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Workday Career URLs (comma-separated)</label>
+            <input id="workdayInput" type="text" placeholder="e.g. https://company.wd5.myworkdayjobs.com/Careers" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="naukriInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Naukri Query (Playwright)</label>
+              <input id="naukriInput" type="text" placeholder="e.g. python backend ai engineer" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="linkedinInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">LinkedIn Query (Playwright)</label>
+              <input id="linkedinInput" type="text" placeholder="e.g. Python AI Engineer" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <div>
+            <label for="keywordsInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Keywords (comma-separated)</label>
+            <input id="keywordsInput" type="text" value="python engineer, backend engineer, ai engineer, llm, fastapi" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="locationInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Location Filter (optional)</label>
+              <input id="locationInput" type="text" placeholder="e.g. India, Remote" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="maxAgeSelect" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Max Posting Age</label>
+              <select id="maxAgeSelect" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="1">Last 1 day</option>
+                <option value="3">Last 3 days</option>
+                <option value="7" selected>Last 7 days</option>
+                <option value="14">Last 14 days</option>
+              </select>
+            </div>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+            <input id="useSampleCheckbox" type="checkbox" class="rounded border-slate-300 dark:border-slate-700 text-indigo-600 focus:ring-indigo-500" />
+            Include offline sample jobs
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button id="fetchJobsBtn" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium disabled:opacity-60 transition">
+            <span id="discoverSpinner" class="hidden h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            Fetch Jobs
+          </button>
+          <button id="clearDiscoveredBtn" class="px-4 py-2 rounded-lg border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-sm font-medium transition">
+            Clear Discovered Queue
+          </button>
+        </div>
+
+        <div id="discoverBanner" class="hidden rounded-lg border px-3 py-2 text-xs"></div>
+      </div>
+
+      <!-- Batch AI Processor Card -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between space-y-4 shadow-sm">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold">Batch AI Processor</h2>
+            <span class="text-xs text-slate-500 dark:text-slate-400">ADK Matcher &amp; Tailor</span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            Scores unprocessed <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">DISCOVERED</code> postings against your master profile and generates tailored Markdown resumes + screening answers for matches &ge; 70.
+          </p>
+
+          <div>
+            <label for="batchSizeInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Batch Size</label>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="batchSizeInput" type="number" min="1" max="200" value="10" class="w-28 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button type="button" data-batch-preset="10" class="preset-btn px-2.5 py-1.5 text-xs rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">10</button>
+              <button type="button" data-batch-preset="25" class="preset-btn px-2.5 py-1.5 text-xs rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">25</button>
+              <button type="button" data-batch-preset="100" class="preset-btn px-2.5 py-1.5 text-xs rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">100</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <button id="processBtn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium disabled:opacity-60 transition">
+            <span id="processSpinner" class="hidden h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            Run Gemini Matcher &amp; Tailor
+          </button>
+          <div id="processBanner" class="hidden rounded-lg border px-3 py-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabbed Job Pipeline Table -->
+    <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+      <div class="border-b border-slate-200 dark:border-slate-800 px-4 pt-3 flex flex-wrap items-center justify-between gap-3">
+        <div id="tabsContainer" class="flex flex-wrap gap-1">
+          <button data-tab="TAILORED" class="tab-btn px-3 py-2 text-sm font-medium rounded-t-lg border-b-2">Tailored (Ready to Apply)</button>
+          <button data-tab="PREFILLED_PENDING_REVIEW" class="tab-btn px-3 py-2 text-sm font-medium rounded-t-lg border-b-2">Pending Review</button>
+          <button data-tab="APPLIED" class="tab-btn px-3 py-2 text-sm font-medium rounded-t-lg border-b-2">Applied</button>
+          <button data-tab="DISCOVERED" class="tab-btn px-3 py-2 text-sm font-medium rounded-t-lg border-b-2">Discovered</button>
+          <button data-tab="REJECTED" class="tab-btn px-3 py-2 text-sm font-medium rounded-t-lg border-b-2">Rejected</button>
+          <button data-tab="SKIPPED" class="tab-btn px-3 py-2 text-sm font-medium rounded-t-lg border-b-2">Skipped</button>
+          <button data-tab="DISMISSED" class="tab-btn px-3 py-2 text-sm font-medium rounded-t-lg border-b-2">Dismissed</button>
+        </div>
+        <div class="pb-2 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <label for="limitSelect">Show:</label>
+          <select id="limitSelect" class="rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 text-xs">
+            <option value="25">25</option>
+            <option value="50" selected>50</option>
+            <option value="100">100</option>
+            <option value="250">250</option>
+            <option value="500">500</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Sticky Bulk Triage Toolbar (visible on DISCOVERED tab) -->
+      <div id="discoveredTriageToolbar" class="hidden sticky top-[72px] z-20 border-b border-slate-200 dark:border-slate-800 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur px-4 py-3 space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+          <div class="md:col-span-5">
+            <label for="excludeTitleInput" class="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1">Exclude Title Words (comma-separated)</label>
+            <input id="excludeTitleInput" type="text" placeholder="e.g. staff, principal, director, manager, intern, sales" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+          <div class="md:col-span-5">
+            <label for="keepLocationInput" class="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1">Keep Locations (comma-separated)</label>
+            <input id="keepLocationInput" type="text" placeholder="e.g. india, bengaluru, pune, hyderabad, mumbai, remote" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="md:col-span-2">
+            <button id="applyBulkFilterBtn" class="w-full px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 dark:bg-slate-200 dark:hover:bg-slate-300 text-white dark:text-slate-900 text-xs font-medium transition">
+              Apply Filter
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="eliminateSelectedBtn" disabled class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-medium transition">
+              Eliminate Selected (<span id="selectedCountLabel">0</span>)
+            </button>
+            <span class="text-xs text-slate-500 dark:text-slate-400">Dismissed jobs stay blocked from future duplicate imports.</span>
+          </div>
+          <button id="processRemainingBtn" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-medium transition">
+            <span id="triageProcessSpinner" class="hidden h-3.5 w-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            Process Remaining (<span id="remainingDiscoveredBtnCount">0</span>) with Gemini
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead id="jobsTableHead">
+            <tr class="border-b border-slate-200 dark:border-slate-800 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-950/50">
+              <th class="py-3 px-4 font-semibold">Role &amp; Company</th>
+              <th class="py-3 px-4 font-semibold">Platform</th>
+              <th class="py-3 px-4 font-semibold">Score</th>
+              <th class="py-3 px-4 font-semibold">Match Reasoning</th>
+              <th class="py-3 px-4 font-semibold text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="jobsTableBody" class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+            <tr>
+              <td colspan="5" class="py-8 text-center text-slate-500 dark:text-slate-400">Loading jobs...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- JD Preview Modal (Triage) -->
+  <div id="jdModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <h3 id="jdModalTitle" class="text-base font-semibold truncate">Job Description</h3>
+          <p id="jdModalMeta" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="jdModalUrl" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-indigo-500/40 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10">
+            Open Posting
+          </a>
+          <button id="jdModalEliminateBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-600 hover:bg-rose-500 text-white">
+            Eliminate
+          </button>
+          <button id="closeJdModalBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+            Close
+          </button>
+        </div>
+      </div>
+      <div class="p-5 overflow-y-auto">
+        <pre id="jdModalBody" class="text-xs leading-relaxed whitespace-pre-wrap font-sans text-slate-700 dark:text-slate-200"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resume & Screening Q&A Modal -->
+  <div id="resumeModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+        <div>
+          <h3 id="modalTitle" class="text-base font-semibold">Tailored Resume &amp; Screening Q&amp;A</h3>
+          <p id="modalSubtitle" class="text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <button id="closeResumeModalBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+          Close
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-6">
+        <!-- Screening Answers -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-semibold">Screening Question Answers</h4>
+            <button id="copyAllQaBtn" class="px-2.5 py-1 text-xs rounded-md bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-medium">
+              Copy All Q&amp;A
+            </button>
+          </div>
+          <div id="modalQaList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- Tailored Resume Markdown -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-semibold">Tailored Resume (Markdown)</h4>
+            <button id="copyResumeBtn" class="px-2.5 py-1 text-xs rounded-md bg-indigo-600 text-white hover:bg-indigo-500 font-medium">
+              Copy Resume Markdown
+            </button>
+          </div>
+          <pre id="modalResumeContent" class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs leading-relaxed whitespace-pre-wrap font-mono"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Master Profile Slide-Over Drawer -->
+  <div id="profileDrawer" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-end">
+    <div class="bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 w-full max-w-2xl h-full flex flex-col shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-semibold">Master Profile (`data/master_profile.md`)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Single source of truth used by Gemini Matcher &amp; Tailor agents</p>
+        </div>
+        <button id="closeProfileDrawerBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+          Close
+        </button>
+      </div>
+      <div class="p-5 flex-1 flex flex-col gap-3 overflow-hidden">
+        <textarea id="profileTextarea" class="flex-1 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-4 text-xs font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+        <div class="flex items-center justify-between gap-3">
+          <span id="profileStatusMsg" class="text-xs text-slate-500 dark:text-slate-400"></span>
+          <button id="saveProfileBtn" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition">
+            Save Profile
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      activeTab: 'TAILORED',
+      limit: 50,
+      jobsCache: [],
+      selectedHashes: new Set(),
+      discoveredTotal: 0,
+      activeJdHash: null,
+      activeResumeText: '',
+      activeQaObj: {},
+    };
+
+    const STATUS_BADGE_MAP = {
+      TAILORED: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+      PREFILLED_PENDING_REVIEW: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+      APPLIED: 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
+      DISCOVERED: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
+      REJECTED: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
+      SKIPPED: 'bg-slate-500/15 text-slate-500 dark:text-slate-400',
+    };
+
+    function splitCsv(value) {
+      return value
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+
+    function showBanner(el, message, type = 'info') {
+      el.textContent = message;
+      el.classList.remove(
+        'hidden',
+        'border-emerald-500/40', 'bg-emerald-500/10', 'text-emerald-700', 'dark:text-emerald-300',
+        'border-rose-500/40', 'bg-rose-500/10', 'text-rose-700', 'dark:text-rose-300',
+        'border-indigo-500/40', 'bg-indigo-500/10', 'text-indigo-700', 'dark:text-indigo-300'
+      );
+      if (type === 'success') {
+        el.classList.add('border-emerald-500/40', 'bg-emerald-500/10', 'text-emerald-700', 'dark:text-emerald-300');
+      } else if (type === 'error') {
+        el.classList.add('border-rose-500/40', 'bg-rose-500/10', 'text-rose-700', 'dark:text-rose-300');
+      } else {
+        el.classList.add('border-indigo-500/40', 'bg-indigo-500/10', 'text-indigo-700', 'dark:text-indigo-300');
+      }
+    }
+
+    function showGlobalToast(message, type = 'info') {
+      const banner = document.getElementById('globalBanner');
+      showBanner(banner, message, type);
+      setTimeout(() => banner.classList.add('hidden'), 6000);
+    }
+
+    async function apiFetch(url, options = {}) {
+      const resp = await fetch(url, {
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+        ...options,
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(data.detail || `Request failed (${resp.status})`);
+      }
+      return data;
+    }
+
+    async function loadStats() {
+      const stats = await apiFetch('/api/stats');
+      state.discoveredTotal = stats.DISCOVERED || 0;
+      const remEl = document.getElementById('remainingDiscoveredBtnCount');
+      if (remEl) remEl.textContent = String(state.discoveredTotal);
+      for (const [key, count] of Object.entries(stats)) {
+        const el = document.getElementById(`stat-${key}`);
+        if (el) el.textContent = String(count);
+      }
+    }
+
+    function updateSelectedControls() {
+      const count = state.selectedHashes.size;
+      const countEl = document.getElementById('selectedCountLabel');
+      const elimBtn = document.getElementById('eliminateSelectedBtn');
+      if (countEl) countEl.textContent = String(count);
+      if (elimBtn) elimBtn.disabled = count === 0;
+
+      const selectAllEl = document.getElementById('selectAllDiscovered');
+      if (selectAllEl && state.activeTab === 'DISCOVERED') {
+        selectAllEl.checked =
+          state.jobsCache.length > 0 &&
+          state.jobsCache.every((j) => state.selectedHashes.has(j.job_hash));
+      }
+    }
+
+    function updateTabStyles() {
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        btn.classList.toggle('border-indigo-500', isActive);
+        btn.classList.toggle('text-indigo-600', isActive);
+        btn.classList.toggle('dark:text-indigo-400', isActive);
+        btn.classList.toggle('border-transparent', !isActive);
+        btn.classList.toggle('text-slate-500', !isActive);
+        btn.classList.toggle('dark:text-slate-400', !isActive);
+      });
+    }
+
+    function makeScoreBadge(score) {
+      const badge = document.createElement('span');
+      badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ';
+      if (score === null || score === undefined) {
+        badge.className += 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+        badge.textContent = 'N/A';
+      } else if (score >= 80) {
+        badge.className += 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+        badge.textContent = `${score}/100`;
+      } else if (score >= 70) {
+        badge.className += 'bg-amber-500/15 text-amber-700 dark:text-amber-300';
+        badge.textContent = `${score}/100`;
+      } else {
+        badge.className += 'bg-rose-500/15 text-rose-700 dark:text-rose-300';
+        badge.textContent = `${score}/100`;
+      }
+      return badge;
+    }
+
+    function renderTableHeader(isDiscovered) {
+      const thead = document.getElementById('jobsTableHead');
+      thead.innerHTML = '';
+      const tr = document.createElement('tr');
+      tr.className = 'border-b border-slate-200 dark:border-slate-800 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-950/50';
+
+      if (isDiscovered) {
+        const thCheck = document.createElement('th');
+        thCheck.className = 'py-3 px-4 w-10';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.id = 'selectAllDiscovered';
+        cb.className = 'rounded border-slate-300 dark:border-slate-700 text-rose-600 focus:ring-rose-500';
+        cb.addEventListener('change', (e) => {
+          if (e.target.checked) {
+            state.jobsCache.forEach((j) => state.selectedHashes.add(j.job_hash));
+          } else {
+            state.jobsCache.forEach((j) => state.selectedHashes.delete(j.job_hash));
+          }
+          document.querySelectorAll('.discovered-row-cb').forEach((rowCb) => {
+            rowCb.checked = e.target.checked;
+          });
+          updateSelectedControls();
+        });
+        thCheck.appendChild(cb);
+        tr.appendChild(thCheck);
+      }
+
+      const columns = isDiscovered
+        ? [
+            { label: 'Role & Company', align: '' },
+            { label: 'Platform', align: '' },
+            { label: 'Location', align: '' },
+            { label: 'Actions', align: 'text-right' },
+          ]
+        : [
+            { label: 'Role & Company', align: '' },
+            { label: 'Platform', align: '' },
+            { label: 'Score', align: '' },
+            { label: 'Match Reasoning', align: '' },
+            { label: 'Actions', align: 'text-right' },
+          ];
+
+      for (const col of columns) {
+        const th = document.createElement('th');
+        th.className = `py-3 px-4 font-semibold ${col.align}`;
+        th.textContent = col.label;
+        tr.appendChild(th);
+      }
+      thead.appendChild(tr);
+    }
+
+    function openJdModal(job) {
+      state.activeJdHash = job.job_hash;
+      document.getElementById('jdModalTitle').textContent = `${job.title || 'Untitled'} @ ${job.company || 'Unknown'}`;
+      document.getElementById('jdModalMeta').textContent = `${job.platform || 'Unknown'} • Location: ${job.location || 'Unspecified'}`;
+      const urlEl = document.getElementById('jdModalUrl');
+      urlEl.href = job.url || '#';
+      document.getElementById('jdModalBody').textContent = job.jd_text || '(No JD text available)';
+      document.getElementById('jdModalEliminateBtn').classList.toggle('hidden', state.activeTab !== 'DISCOVERED');
+      document.getElementById('jdModal').classList.remove('hidden');
+    }
+
+    function renderJobsTable(jobs) {
+      const isDiscovered = state.activeTab === 'DISCOVERED';
+      document.getElementById('discoveredTriageToolbar').classList.toggle('hidden', !isDiscovered);
+      renderTableHeader(isDiscovered);
+
+      const tbody = document.getElementById('jobsTableBody');
+      tbody.innerHTML = '';
+
+      if (!jobs.length) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 5;
+        cell.className = 'py-10 text-center text-slate-500 dark:text-slate-400';
+        cell.textContent = `No jobs in ${state.activeTab}.`;
+        row.appendChild(cell);
+        tbody.appendChild(row);
+        updateSelectedControls();
+        return;
+      }
+
+      for (const job of jobs) {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition';
+
+        if (isDiscovered) {
+          const tdCheck = document.createElement('td');
+          tdCheck.className = 'py-3.5 px-4 align-top';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.className = 'discovered-row-cb rounded border-slate-300 dark:border-slate-700 text-rose-600 focus:ring-rose-500';
+          cb.checked = state.selectedHashes.has(job.job_hash);
+          cb.addEventListener('change', (e) => {
+            if (e.target.checked) {
+              state.selectedHashes.add(job.job_hash);
+            } else {
+              state.selectedHashes.delete(job.job_hash);
+            }
+            updateSelectedControls();
+          });
+          tdCheck.appendChild(cb);
+          tr.appendChild(tdCheck);
+        }
+
+        // Role & Company
+        const tdRole = document.createElement('td');
+        tdRole.className = 'py-3.5 px-4 align-top max-w-xs';
+        const link = document.createElement('a');
+        link.href = job.url || '#';
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.className = 'font-semibold text-indigo-600 dark:text-indigo-400 hover:underline block';
+        link.textContent = job.title || 'Untitled Role';
+        const companyDiv = document.createElement('div');
+        companyDiv.className = 'text-xs text-slate-500 dark:text-slate-400 mt-0.5';
+        companyDiv.textContent = job.company || 'Unknown Company';
+        tdRole.appendChild(link);
+        tdRole.appendChild(companyDiv);
+
+        // Platform
+        const tdPlatform = document.createElement('td');
+        tdPlatform.className = 'py-3.5 px-4 align-top text-xs whitespace-nowrap';
+        const platBadge = document.createElement('span');
+        platBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+        platBadge.textContent = job.platform || '-';
+        tdPlatform.appendChild(platBadge);
+
+        if (isDiscovered) {
+          const tdLocation = document.createElement('td');
+          tdLocation.className = 'py-3.5 px-4 align-top text-xs text-slate-600 dark:text-slate-300 max-w-xs';
+          tdLocation.textContent = job.location || 'Unspecified';
+
+          const tdActions = document.createElement('td');
+          tdActions.className = 'py-3.5 px-4 align-top text-right whitespace-nowrap';
+          const btnGroup = document.createElement('div');
+          btnGroup.className = 'inline-flex flex-wrap justify-end gap-1.5';
+
+          const viewJdBtn = document.createElement('button');
+          viewJdBtn.className = 'px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800';
+          viewJdBtn.textContent = 'View JD';
+          viewJdBtn.addEventListener('click', () => openJdModal(job));
+          btnGroup.appendChild(viewJdBtn);
+
+          const elimBtn = document.createElement('button');
+          elimBtn.className = 'px-2.5 py-1.5 text-xs font-medium rounded-lg bg-rose-600 hover:bg-rose-500 text-white';
+          elimBtn.textContent = 'Eliminate';
+          elimBtn.addEventListener('click', () => dismissHashes([job.job_hash]));
+          btnGroup.appendChild(elimBtn);
+
+          tdActions.appendChild(btnGroup);
+          tr.appendChild(tdRole);
+          tr.appendChild(tdPlatform);
+          tr.appendChild(tdLocation);
+          tr.appendChild(tdActions);
+          tbody.appendChild(tr);
+          continue;
+        }
+
+        // Score
+        const tdScore = document.createElement('td');
+        tdScore.className = 'py-3.5 px-4 align-top whitespace-nowrap';
+        tdScore.appendChild(makeScoreBadge(job.match_score));
+
+        // Reasoning
+        const tdReason = document.createElement('td');
+        tdReason.className = 'py-3.5 px-4 align-top text-xs text-slate-600 dark:text-slate-300 max-w-md';
+        tdReason.textContent = job.match_reasoning || 'Pending evaluation.';
+
+        // Actions
+        const tdActions = document.createElement('td');
+        tdActions.className = 'py-3.5 px-4 align-top text-right whitespace-nowrap';
+        const btnGroup = document.createElement('div');
+        btnGroup.className = 'inline-flex flex-wrap justify-end gap-1.5';
+
+        if (job.tailored_resume_path || job.screening_answers_json) {
+          const previewBtn = document.createElement('button');
+          previewBtn.className = 'px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800';
+          previewBtn.textContent = 'Preview Resume & Q&A';
+          previewBtn.addEventListener('click', () => openResumeModal(job));
+          btnGroup.appendChild(previewBtn);
+        }
+
+        const prefillBtn = document.createElement('button');
+        prefillBtn.className = 'px-2.5 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white';
+        prefillBtn.textContent = 'Open & Prefill Browser';
+        prefillBtn.addEventListener('click', () => launchPrefill(job));
+        btnGroup.appendChild(prefillBtn);
+
+        if (job.status !== 'APPLIED') {
+          const appliedBtn = document.createElement('button');
+          appliedBtn.className = 'px-2.5 py-1.5 text-xs font-medium rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white';
+          appliedBtn.textContent = 'Mark Applied';
+          appliedBtn.addEventListener('click', () => updateStatus(job.job_hash, 'APPLIED'));
+          btnGroup.appendChild(appliedBtn);
+        }
+
+        if (job.status !== 'SKIPPED') {
+          const skipBtn = document.createElement('button');
+          skipBtn.className = 'px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+          skipBtn.textContent = 'Skip';
+          skipBtn.addEventListener('click', () => updateStatus(job.job_hash, 'SKIPPED'));
+          btnGroup.appendChild(skipBtn);
+        }
+
+        tdActions.appendChild(btnGroup);
+        tr.appendChild(tdRole);
+        tr.appendChild(tdPlatform);
+        tr.appendChild(tdScore);
+        tr.appendChild(tdReason);
+        tr.appendChild(tdActions);
+        tbody.appendChild(tr);
+      }
+      updateSelectedControls();
+    }
+
+    async function dismissHashes(hashes) {
+      if (!hashes || !hashes.length) return;
+      try {
+        const res = await apiFetch('/api/jobs/dismiss', {
+          method: 'POST',
+          body: JSON.stringify({ job_hashes: hashes }),
+        });
+        hashes.forEach((h) => state.selectedHashes.delete(h));
+        showGlobalToast(
+          `Dismissed ${res.dismissed} job(s). Remaining DISCOVERED: ${res.remaining_discovered}.`,
+          'success'
+        );
+        await refreshAll();
+      } catch (err) {
+        showGlobalToast(err.message, 'error');
+      }
+    }
+
+    async function loadJobs() {
+      updateTabStyles();
+      const data = await apiFetch(`/api/jobs?status=${encodeURIComponent(state.activeTab)}&limit=${state.limit}`);
+      state.jobsCache = data.jobs || [];
+      renderJobsTable(state.jobsCache);
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadStats(), loadJobs()]);
+    }
+
+    async function launchPrefill(job) {
+      try {
+        const res = await apiFetch(`/api/jobs/${encodeURIComponent(job.job_hash)}/prefill`, {
+          method: 'POST',
+        });
+        showGlobalToast(`${res.message} (${job.title} @ ${job.company})`, 'success');
+      } catch (err) {
+        showGlobalToast(err.message, 'error');
+      }
+    }
+
+    async function updateStatus(jobHash, status) {
+      try {
+        await apiFetch(`/api/jobs/${encodeURIComponent(jobHash)}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status }),
+        });
+        showGlobalToast(`Updated status to ${status}.`, 'success');
+        await refreshAll();
+      } catch (err) {
+        showGlobalToast(err.message, 'error');
+      }
+    }
+
+    async function copyText(text, btn) {
+      await navigator.clipboard.writeText(text);
+      const original = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = original; }, 1400);
+    }
+
+    async function openResumeModal(job) {
+      document.getElementById('modalTitle').textContent = `${job.title} @ ${job.company}`;
+      document.getElementById('modalSubtitle').textContent = job.tailored_resume_path || 'No resume file path';
+
+      let qa = {};
+      try {
+        qa = JSON.parse(job.screening_answers_json || '{}') || {};
+      } catch {
+        qa = {};
+      }
+      state.activeQaObj = qa;
+
+      const qaContainer = document.getElementById('modalQaList');
+      qaContainer.innerHTML = '';
+      const entries = Object.entries(qa);
+      if (!entries.length) {
+        const empty = document.createElement('p');
+        empty.className = 'text-xs text-slate-500 dark:text-slate-400';
+        empty.textContent = 'No screening answers generated for this job.';
+        qaContainer.appendChild(empty);
+      } else {
+        for (const [key, val] of entries) {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-3 flex items-start justify-between gap-2';
+
+          const textWrap = document.createElement('div');
+          textWrap.className = 'min-w-0';
+          const label = document.createElement('div');
+          label.className = 'text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400';
+          label.textContent = key.replace(/_/g, ' ');
+          const valueEl = document.createElement('div');
+          valueEl.className = 'text-xs mt-1 break-words';
+          valueEl.textContent = String(val);
+          textWrap.appendChild(label);
+          textWrap.appendChild(valueEl);
+
+          const copyBtn = document.createElement('button');
+          copyBtn.className = 'shrink-0 px-2 py-1 text-[11px] rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-800';
+          copyBtn.textContent = 'Copy';
+          copyBtn.addEventListener('click', () => copyText(String(val), copyBtn));
+
+          card.appendChild(textWrap);
+          card.appendChild(copyBtn);
+          qaContainer.appendChild(card);
+        }
+      }
+
+      const resumePre = document.getElementById('modalResumeContent');
+      resumePre.textContent = 'Loading tailored resume...';
+      document.getElementById('resumeModal').classList.remove('hidden');
+
+      try {
+        const res = await apiFetch(`/api/jobs/${encodeURIComponent(job.job_hash)}/resume`);
+        state.activeResumeText = res.content || '';
+        resumePre.textContent = state.activeResumeText;
+      } catch (err) {
+        state.activeResumeText = '';
+        resumePre.textContent = `Could not load tailored resume: ${err.message}`;
+      }
+    }
+
+    // Event bindings
+    document.getElementById('fetchJobsBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('fetchJobsBtn');
+      const spinner = document.getElementById('discoverSpinner');
+      const banner = document.getElementById('discoverBanner');
+      btn.disabled = true;
+      spinner.classList.remove('hidden');
+      try {
+        const res = await apiFetch('/api/discover', {
+          method: 'POST',
+          body: JSON.stringify({
+            boards: splitCsv(document.getElementById('boardsInput').value),
+            lever: splitCsv(document.getElementById('leverInput').value),
+            ashby: splitCsv(document.getElementById('ashbyInput').value),
+            workday: splitCsv(document.getElementById('workdayInput').value),
+            naukri_query: document.getElementById('naukriInput').value.trim() || null,
+            linkedin_query: document.getElementById('linkedinInput').value.trim() || null,
+            keywords: splitCsv(document.getElementById('keywordsInput').value),
+            location: document.getElementById('locationInput').value.trim() || null,
+            max_age_days: parseInt(document.getElementById('maxAgeSelect').value || '7', 10),
+            use_sample: document.getElementById('useSampleCheckbox').checked,
+          }),
+        });
+        showBanner(
+          banner,
+          `Fetched: ${res.fetched} | Inserted: ${res.inserted} | Duplicates skipped: ${res.duplicates}`,
+          'success'
+        );
+        await refreshAll();
+      } catch (err) {
+        showBanner(banner, err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('clearDiscoveredBtn').addEventListener('click', async () => {
+      if (!confirm('Delete all unprocessed DISCOVERED jobs? Scored, tailored, applied, and skipped jobs remain untouched.')) {
+        return;
+      }
+      const banner = document.getElementById('discoverBanner');
+      try {
+        const res = await apiFetch('/api/jobs/discovered', { method: 'DELETE' });
+        showBanner(banner, `Cleared ${res.deleted} unprocessed DISCOVERED job(s).`, 'info');
+        await refreshAll();
+      } catch (err) {
+        showBanner(banner, err.message, 'error');
+      }
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('batchSizeInput').value = btn.dataset.batchPreset;
+      });
+    });
+
+    document.getElementById('processBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('processBtn');
+      const spinner = document.getElementById('processSpinner');
+      const banner = document.getElementById('processBanner');
+      const batchSize = Math.max(1, parseInt(document.getElementById('batchSizeInput').value || '10', 10));
+      btn.disabled = true;
+      spinner.classList.remove('hidden');
+      showBanner(banner, `Running Gemini Matcher & Tailor on up to ${batchSize} job(s)...`, 'info');
+      try {
+        const res = await apiFetch('/api/process', {
+          method: 'POST',
+          body: JSON.stringify({ batch_size: batchSize }),
+        });
+        showBanner(
+          banner,
+          `Processed: ${res.processed} | Approved (Tailored): ${res.approved} | Rejected: ${res.rejected} | Remaining Discovered: ${res.remaining_discovered}`,
+          'success'
+        );
+        await refreshAll();
+      } catch (err) {
+        showBanner(banner, err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+      }
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        loadJobs();
+      });
+    });
+
+    document.querySelectorAll('.kpi-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        state.activeTab = card.dataset.kpiStatus;
+        loadJobs();
+      });
+    });
+
+    document.getElementById('limitSelect').addEventListener('change', (e) => {
+      state.limit = parseInt(e.target.value, 10) || 50;
+      loadJobs();
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', refreshAll);
+
+    // Discovered triage toolbar & JD modal controls
+    document.getElementById('applyBulkFilterBtn').addEventListener('click', async () => {
+      const excludeTerms = splitCsv(document.getElementById('excludeTitleInput').value);
+      const locationTerms = splitCsv(document.getElementById('keepLocationInput').value);
+      if (!excludeTerms.length && !locationTerms.length) {
+        showGlobalToast('Enter title words to exclude or locations to keep.', 'info');
+        return;
+      }
+      try {
+        const res = await apiFetch('/api/jobs/bulk-filter', {
+          method: 'POST',
+          body: JSON.stringify({
+            exclude_title_keywords: excludeTerms,
+            require_location_keywords: locationTerms,
+          }),
+        });
+        state.selectedHashes.clear();
+        showGlobalToast(
+          `Filter dismissed ${res.dismissed} job(s). Remaining DISCOVERED: ${res.remaining_discovered}.`,
+          'success'
+        );
+        await refreshAll();
+      } catch (err) {
+        showGlobalToast(err.message, 'error');
+      }
+    });
+
+    document.getElementById('eliminateSelectedBtn').addEventListener('click', () => {
+      dismissHashes(Array.from(state.selectedHashes));
+    });
+
+    document.getElementById('processRemainingBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('processRemainingBtn');
+      const spinner = document.getElementById('triageProcessSpinner');
+      const batchSize = Math.min(200, Math.max(1, state.discoveredTotal || parseInt(document.getElementById('batchSizeInput').value || '10', 10)));
+      btn.disabled = true;
+      spinner.classList.remove('hidden');
+      showGlobalToast(`Running Gemini Matcher & Tailor on up to ${batchSize} job(s)...`, 'info');
+      try {
+        const res = await apiFetch('/api/process', {
+          method: 'POST',
+          body: JSON.stringify({ batch_size: batchSize }),
+        });
+        showGlobalToast(
+          `Processed: ${res.processed} | Approved: ${res.approved} | Rejected: ${res.rejected} | Remaining: ${res.remaining_discovered}`,
+          'success'
+        );
+        await refreshAll();
+      } catch (err) {
+        showGlobalToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('closeJdModalBtn').addEventListener('click', () => {
+      document.getElementById('jdModal').classList.add('hidden');
+    });
+    document.getElementById('jdModalEliminateBtn').addEventListener('click', async () => {
+      const targetHash = state.activeJdHash;
+      document.getElementById('jdModal').classList.add('hidden');
+      if (targetHash) await dismissHashes([targetHash]);
+    });
+
+    // Modal controls
+    document.getElementById('closeResumeModalBtn').addEventListener('click', () => {
+      document.getElementById('resumeModal').classList.add('hidden');
+    });
+    document.getElementById('copyResumeBtn').addEventListener('click', (e) => {
+      if (state.activeResumeText) copyText(state.activeResumeText, e.target);
+    });
+    document.getElementById('copyAllQaBtn').addEventListener('click', (e) => {
+      const formatted = Object.entries(state.activeQaObj)
+        .map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`)
+        .join('\n');
+      if (formatted) copyText(formatted, e.target);
+    });
+
+    // Profile Drawer controls
+    document.getElementById('openProfileBtn').addEventListener('click', async () => {
+      document.getElementById('profileDrawer').classList.remove('hidden');
+      const statusMsg = document.getElementById('profileStatusMsg');
+      statusMsg.textContent = 'Loading...';
+      try {
+        const res = await apiFetch('/api/profile');
+        document.getElementById('profileTextarea').value = res.content;
+        statusMsg.textContent = `Loaded ${res.content.length} chars`;
+      } catch (err) {
+        statusMsg.textContent = err.message;
+      }
+    });
+    document.getElementById('closeProfileDrawerBtn').addEventListener('click', () => {
+      document.getElementById('profileDrawer').classList.add('hidden');
+    });
+    document.getElementById('saveProfileBtn').addEventListener('click', async () => {
+      const statusMsg = document.getElementById('profileStatusMsg');
+      const content = document.getElementById('profileTextarea').value;
+      statusMsg.textContent = 'Saving...';
+      try {
+        const res = await apiFetch('/api/profile', {
+          method: 'PUT',
+          body: JSON.stringify({ content }),
+        });
+        statusMsg.textContent = `Saved (${res.length} chars)`;
+        showGlobalToast('Master profile saved.', 'success');
+      } catch (err) {
+        statusMsg.textContent = err.message;
+      }
+    });
+
+    // Dark / Light mode toggle
+    function applyTheme(theme) {
+      const html = document.documentElement;
+      const btn = document.getElementById('themeToggleBtn');
+      if (theme === 'dark') {
+        html.classList.add('dark');
+        btn.textContent = 'Light Mode';
+      } else {
+        html.classList.remove('dark');
+        btn.textContent = 'Dark Mode';
+      }
+      localStorage.setItem('job_agent_theme', theme);
+    }
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      applyTheme(isDark ? 'light' : 'dark');
+    });
+
+    applyTheme(localStorage.getItem('job_agent_theme') || 'dark');
+    refreshAll();
+  </script>
+</body>
+</html>
