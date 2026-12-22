@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 # Multi-Agent Job Search & Application Assistant
 
 A local-first Python and Google ADK multi-agent system that discovers Python Backend and AI/LLM roles, deduplicates postings in SQLite, scores relevance against a single source-of-truth candidate profile, generates tailored Markdown resumes and screening answers, and assists with Human-in-the-Loop (HITL) browser pre-filling via Playwright.
