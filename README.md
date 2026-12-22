@@ -74,6 +74,3 @@ Run individual stages via CLI flags or launch the interactive menu with `.\.venv
 # Optional: clear unprocessed DISCOVERED rows before re-discovering
 .\.venv\Scripts\python.exe main.py --clear-discovered
 ```
-=======
-# job-copilot-adk
->>>>>>> 40568eb0b434b25d37f242328cd96d2999d24077
